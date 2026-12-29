@@ -10,15 +10,16 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:#14303a;color:#eef3ee;font:19px "Avenir Next",-apple-system,sans-serif;padding:24px;-webkit-tap-highlight-color:transparent}
-#app{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto minmax(0,1fr);grid-gap:18px;height:100%}
-header{grid-column:1/4;display:flex;justify-content:space-between;align-items:center}
+#app{display:flex;flex-direction:column;height:100%}
+#cols{display:flex;flex:1;min-height:0;margin-top:18px}
+header{display:flex;justify-content:space-between;align-items:center}
 #heure{font-size:128px;font-weight:200;line-height:1}
 #date{font-size:28px;color:#f2c14e}
 #meteo{text-align:right}
 #temp{font-size:58px;font-weight:300}
 #jours{display:flex;justify-content:flex-end}
 #jours div{margin-left:22px;text-align:center}
-section{border-top:3px solid #f2c14e;padding-top:10px;display:flex;flex-direction:column;min-height:0}
+section{flex:1;min-width:0;margin:0 9px;border-top:3px solid #f2c14e;padding-top:10px;display:flex;flex-direction:column;min-height:0}
 h2{display:flex;justify-content:space-between;align-items:center;font-size:25px;font-weight:600;margin-bottom:8px}
 button,input,textarea{font:inherit;color:inherit;background:#22454f;border:0;border-radius:8px;padding:8px 14px}
 .liste{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;list-style:none}
@@ -32,10 +33,10 @@ li small{display:block;color:#9fb8b4}
 #boite{background:#14303a;max-width:520px;margin:auto;padding:20px;border-radius:12px}
 #boite input,#boite textarea{display:block;width:100%;margin:10px 0}
 @media (orientation:portrait){
-#app{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
-header{grid-column:1/3;flex-direction:column}
+#cols{flex-direction:column}
+header{flex-direction:column}
 #meteo{text-align:center}
-section:last-of-type{grid-column:1/3}
+section{margin:6px 0}
 }
 </style>
 </head>
@@ -49,11 +50,13 @@ section:last-of-type{grid-column:1/3}
     <div id="jours"></div>
   </div>
 </header>
+<div id="cols">
 <section><h2>Agenda <button id="addA">Ajouter</button></h2><ul class="liste" id="agenda"></ul></section>
 <section><h2>Courses <button id="addC">Ajouter</button></h2><ul class="liste" id="courses"></ul>
   <div class="bas"><button id="vider">Retirer les articles cochés</button></div></section>
 <section><h2>Recette</h2><div class="liste" id="recette"></div>
   <div class="bas"><button id="suiv">Recette suivante</button><button id="lien">Connexion Google</button></div></section>
+</div>
 </div>
 <div id="fond"><div id="boite"></div></div>
 <div id="voile"></div>
@@ -63,18 +66,25 @@ var data = { ville: {nom: "Pressignac-Vicq", lat: 44.90, lon: 0.72}, agenda: [],
 try { Object.assign(data, JSON.parse(localStorage.getItem("mural")) || {}); } catch (e) {}
 function save() { try { localStorage.setItem("mural", JSON.stringify(data)); } catch (e) {} render(); }
 
-function google(params) {
+function appel(params, ok, ko) {
   if (!data.url) return;
-  var q = Object.keys(params || {}).map(function (k) { return "&" + k + "=" + encodeURIComponent(params[k]); }).join("");
-  fetch(data.url + "?cle=" + encodeURIComponent(data.cle) + q + "&_=" + Date.now())
-    .then(function (r) { return r.json(); })
-    .then(function (g) {
-      if (g.erreur) throw new Error(g.erreur);
-      data.agenda = g.agenda; data.courses = g.courses; data.recettes = g.recettes;
-      $("lien").textContent = "Connexion Google";
-      save();
-    })
-    .catch(function () { $("lien").textContent = "Erreur Google, vérifier"; });
+  var q = Object.keys(params).map(function (k) { return "&" + k + "=" + encodeURIComponent(params[k]); }).join("");
+  var x = new XMLHttpRequest();
+  x.open("GET", data.url + "?cle=" + encodeURIComponent(data.cle) + q + "&_=" + Date.now());
+  x.onload = function () {
+    var g;
+    try { g = JSON.parse(x.responseText); } catch (e) { return ko(); }
+    if (g.erreur) ko(); else ok(g);
+  };
+  x.onerror = ko;
+  x.send();
+}
+function google(params) {
+  appel(params || {}, function (g) {
+    data.agenda = g.agenda; data.courses = g.courses; data.recettes = g.recettes;
+    $("lien").textContent = "Connexion Google";
+    save();
+  }, function () { $("lien").textContent = "Erreur Google, vérifier"; });
 }
 
 function el(tag, text, parent) {
@@ -86,14 +96,18 @@ function el(tag, text, parent) {
 function iso(d) {
   return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
 }
-function jour(s, opt) { return new Date(s + "T12:00:00").toLocaleDateString("fr-FR", opt); }
+var JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+function deux(n) { return ("0" + n).slice(-2); }
+function enDate(s) { var p = s.split("-"); return new Date(p[0], p[1] - 1, p[2]); }
+function longue(d) { return JOURS[d.getDay()] + " " + d.getDate() + " " + MOIS[d.getMonth()]; }
 
 function render() {
   var a = $("agenda"); a.innerHTML = "";
   var today = iso(new Date());
   data.agenda.filter(function (e) { return e.d >= today; }).forEach(function (e) {
     var li = el("li", "", a), t = el("span", e.t, li);
-    el("small", jour(e.d, {weekday: "long", day: "numeric", month: "long"}) + " " + e.h, t);
+    el("small", longue(enDate(e.d)) + " " + e.h, t);
   });
   if (!a.firstChild) el("li", "Rien de prévu. Touchez Ajouter.", a);
 
@@ -139,7 +153,7 @@ $("vider").onclick = function () { google({action: "vider"}); };
 $("suiv").onclick = function () { data.r = (data.r + 1) % (data.recettes.length || 1); save(); };
 $("lien").onclick = function () {
   formulaire([["Adresse du script (finit par /exec)", "url"], ["Clé secrète", "password"]], function (v) {
-    data.url = v[0]; data.cle = v[1]; save(); google();
+    data.url = v[0]; data.cle = v[1]; save(); google(); meteo();
   });
 };
 
@@ -154,40 +168,34 @@ function ciel(c) {
 }
 function meteo() {
   $("ville").textContent = data.ville.nom;
-  fetch("https://api.open-meteo.com/v1/forecast?latitude=" + data.ville.lat + "&longitude=" + data.ville.lon +
-    "&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5")
-    .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-    .then(function (m) {
-      $("temp").textContent = ciel(m.current_weather.weathercode) + " " + Math.round(m.current_weather.temperature) + "°";
-      var j = $("jours"); j.innerHTML = "";
-      m.daily.time.forEach(function (d, i) {
-        var box = el("div", "", j);
-        el("div", i ? jour(d, {weekday: "short"}) : "auj.", box);
-        el("div", ciel(m.daily.weathercode[i]), box);
-        el("div", Math.round(m.daily.temperature_2m_min[i]) + "° / " + Math.round(m.daily.temperature_2m_max[i]) + "°", box);
-      });
-    })
-    .catch(function () { $("temp").textContent = "Météo indisponible"; $("jours").innerHTML = ""; });
+  if (!data.url) { $("temp").textContent = "Connectez Google"; return; }
+  appel({action: "meteo", lat: data.ville.lat, lon: data.ville.lon}, function (m) {
+    $("temp").textContent = ciel(m.current_weather.weathercode) + " " + Math.round(m.current_weather.temperature) + "°";
+    var j = $("jours"); j.innerHTML = "";
+    m.daily.time.forEach(function (d, i) {
+      var box = el("div", "", j);
+      el("div", i ? JOURS[enDate(d).getDay()].slice(0, 3) : "auj.", box);
+      el("div", ciel(m.daily.weathercode[i]), box);
+      el("div", Math.round(m.daily.temperature_2m_min[i]) + "° / " + Math.round(m.daily.temperature_2m_max[i]) + "°", box);
+    });
+  }, function () { $("temp").textContent = "Météo indisponible"; $("jours").innerHTML = ""; });
 }
 $("ville").onclick = function () {
   formulaire([["Nouvelle ville", "text"]], function (v) {
-    fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(v[0]))
-      .then(function (r) { return r.json(); })
-      .then(function (g) {
-        if (!g.results) { $("temp").textContent = "Ville introuvable"; return; }
-        var x = g.results[0];
-        data.ville = {nom: x.name, lat: x.latitude, lon: x.longitude};
-        save(); meteo();
-      })
-      .catch(function () { $("temp").textContent = "Pas de connexion"; });
+    appel({action: "ville", nom: v[0]}, function (g) {
+      if (!g.results) { $("temp").textContent = "Ville introuvable"; return; }
+      var x = g.results[0];
+      data.ville = {nom: x.name, lat: x.latitude, lon: x.longitude};
+      save(); meteo();
+    }, function () { $("temp").textContent = "Pas de connexion"; });
   });
 };
 
 var dernierJour = "";
 function horloge() {
   var d = new Date();
-  $("heure").textContent = d.toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"});
-  $("date").textContent = d.toLocaleDateString("fr-FR", {weekday: "long", day: "numeric", month: "long"});
+  $("heure").textContent = deux(d.getHours()) + ":" + deux(d.getMinutes());
+  $("date").textContent = longue(d);
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
