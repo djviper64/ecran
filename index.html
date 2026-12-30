@@ -9,54 +9,80 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:#14303a;color:#eef3ee;font:19px "Avenir Next",-apple-system,sans-serif;padding:24px;-webkit-tap-highlight-color:transparent}
-#app{display:flex;flex-direction:column;height:100%}
-#cols{display:flex;flex:1;min-height:0;margin-top:18px}
-header{display:flex;justify-content:space-between;align-items:center}
-#heure{font-size:128px;font-weight:200;line-height:1}
-#date{font-size:28px;color:#f2c14e}
-#meteo{text-align:right}
-#temp{font-size:58px;font-weight:300}
-#jours{display:flex;justify-content:flex-end}
-#jours div{margin-left:22px;text-align:center}
-section{flex:1;min-width:0;margin:0 9px;border-top:3px solid #f2c14e;padding-top:10px;display:flex;flex-direction:column;min-height:0}
-h2{display:flex;justify-content:space-between;align-items:center;font-size:25px;font-weight:600;margin-bottom:8px}
+body{background:#14303a;color:#eef3ee;font:18px "Avenir Next",-apple-system,sans-serif;padding:14px;-webkit-tap-highlight-color:transparent}
 button,input,textarea{font:inherit;color:inherit;background:#22454f;border:0;border-radius:8px;padding:8px 14px}
-.liste{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;list-style:none}
-li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #2d535d}
+#app,.page{display:flex;flex-direction:column}
+#app{height:100%}
+.page{display:none;flex:1;min-height:0}
+.page.active{display:flex}
+header{display:flex;justify-content:space-between;align-items:center}
+#heure{font-size:54px;font-weight:200;line-height:1}
+#date{color:#f2c14e}
+#meteo,#jours{display:flex;align-items:center;text-align:center}
+#temp{font-size:32px;margin:0 8px}
+#jours div{margin-left:8px;font-size:14px}
+#jours div div{margin:0}
+#corps{flex:1;display:flex;min-height:0;margin-top:8px}
+#mois{flex:1;display:flex;flex-direction:column;min-width:0}
+h2{display:flex;justify-content:space-between;align-items:center;font-size:24px;text-transform:capitalize;margin-bottom:6px}
+.sem{display:flex;flex:1;min-height:0}
+.noms{flex:none;color:#9fb8b4;text-align:center}
+.noms div{flex:1}
+.case{flex:1;flex-basis:0;min-width:0;overflow:hidden;border:1px solid #2d535d;padding:2px 4px;font-size:13px}
+.case div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-size:19px}
+.we{background:#183a45}
+.auj{border:3px solid #f2c14e}
+.fete{color:#f2c14e}
+.ev{background:#2f6470;border-radius:4px;margin-top:1px;padding:0 3px}
+aside{width:230px;margin-left:12px;border:3px solid #ef8354;border-radius:10px;padding:10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+aside h3{color:#ef8354}
+li{list-style:none;padding:9px 0;border-bottom:1px solid #2d535d}
 li small{display:block;color:#9fb8b4}
+.liste{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .fait span{text-decoration:line-through;color:#6f8d8c}
+#courses{font-size:24px}
+#livre{flex:1;display:flex;min-height:0}
+#noms{flex:none;width:34%;margin-right:16px}
+.choisi{color:#f2c14e}
 #recette{white-space:pre-wrap;line-height:1.45}
-.bas{display:flex;justify-content:space-between;margin-top:8px}
+nav{display:flex;margin-top:8px}
+nav button{flex:1;margin:0 4px}
+nav .on{background:#f2c14e;color:#14303a}
 #voile{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#000;opacity:.65;pointer-events:none;z-index:9}
-#fond{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:5;padding:30px}
+#fond{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:5;padding:30px;overflow-y:auto}
 #boite{background:#14303a;max-width:520px;margin:auto;padding:20px;border-radius:12px}
 #boite input,#boite textarea{display:block;width:100%;margin:10px 0}
 @media (orientation:portrait){
-#cols{flex-direction:column}
-header{flex-direction:column}
-#meteo{text-align:center}
-section{margin:6px 0}
+header,#corps{flex-direction:column}
+aside{width:auto;margin:10px 0 0;height:24%}
 }
 </style>
 </head>
 <body>
 <div id="app">
-<header>
-  <div><div id="heure"></div><div id="date"></div></div>
-  <div id="meteo">
-    <button id="ville"></button>
-    <div id="temp">…</div>
-    <div id="jours"></div>
-  </div>
-</header>
-<div id="cols">
-<section><h2>Agenda <button id="addA">Ajouter</button></h2><ul class="liste" id="agenda"></ul></section>
-<section><h2>Courses <button id="addC">Ajouter</button></h2><ul class="liste" id="courses"></ul>
-  <div class="bas"><button id="vider">Retirer les articles cochés</button></div></section>
-<section><h2>Recette</h2><div class="liste" id="recette"></div>
-  <div class="bas"><button id="suiv">Recette suivante</button><button id="lien">Connexion Google</button></div></section>
+<div class="page">
+  <h2>Courses <button id="addC">Ajouter</button></h2>
+  <ul class="liste" id="courses"></ul>
+  <button id="vider">Retirer les articles cochés</button>
 </div>
+<div class="page">
+  <header>
+    <div><div id="heure"></div><div id="date"></div></div>
+    <div id="meteo"><button id="ville"></button><div id="temp">…</div><div id="jours"></div></div>
+  </header>
+  <div id="corps">
+    <div id="mois">
+      <h2><span id="titre"></span><span><button id="lien">Connexion Google</button> <button id="addA">+ Événement</button></span></h2>
+    </div>
+    <aside id="avis"></aside>
+  </div>
+</div>
+<div class="page">
+  <h2>Recettes</h2>
+  <div id="livre"><ul class="liste" id="noms"></ul><div class="liste" id="recette"></div></div>
+</div>
+<nav><button>Courses</button><button>Calendrier</button><button>Recettes</button></nav>
 </div>
 <div id="fond"><div id="boite"></div></div>
 <div id="voile"></div>
@@ -108,15 +134,81 @@ function deux(n) { return ("0" + n).slice(-2); }
 function enDate(s) { var p = s.split("-"); return new Date(p[0], p[1] - 1, p[2]); }
 function longue(d) { return JOURS[d.getDay()] + " " + d.getDate() + " " + MOIS[d.getMonth()]; }
 
-function render() {
-  var a = $("agenda"); a.innerHTML = "";
-  var today = iso(new Date());
-  data.agenda.filter(function (e) { return e.d >= today; }).forEach(function (e) {
-    var li = el("li", "", a), t = el("span", e.t, li);
-    el("small", longue(enDate(e.d)) + " " + e.h, t);
-  });
-  if (!a.firstChild) el("li", "Rien de prévu. Touchez Ajouter.", a);
+function paques(a) {
+  var g = a % 19, c = Math.floor(a / 100), h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30;
+  var i = h - Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11));
+  var j = (a + Math.floor(a / 4) + i + 2 - c + Math.floor(c / 4)) % 7, l = i - j;
+  var m = 3 + Math.floor((l + 40) / 44);
+  return new Date(a, m - 1, l + 28 - 31 * Math.floor(m / 4));
+}
+function fetes(a) {
+  var f = {}, p = paques(a);
+  function mettre(d, n) { var k = iso(d); f[k] = f[k] ? f[k] + ", " + n : n; }
+  function apres(n) { return new Date(a, p.getMonth(), p.getDate() + n); }
+  function dimanche(m, rang) { return new Date(a, m, 1 + (7 - new Date(a, m, 1).getDay()) % 7 + 7 * (rang - 1)); }
+  [[0, 1, "Jour de l'an"], [1, 2, "Chandeleur"], [1, 14, "Saint-Valentin"], [4, 1, "Fête du travail"], [4, 8, "Victoire 1945"],
+   [5, 21, "Fête de la musique"], [6, 14, "Fête nationale"], [7, 15, "Assomption"], [9, 31, "Halloween"], [10, 1, "Toussaint"],
+   [10, 11, "Armistice"], [11, 25, "Noël"], [11, 31, "Réveillon"]].forEach(function (x) { mettre(new Date(a, x[0], x[1]), x[2]); });
+  mettre(dimanche(0, 1), "Épiphanie");
+  mettre(apres(-47), "Mardi gras");
+  mettre(p, "Pâques");
+  mettre(apres(1), "Lundi de Pâques");
+  mettre(apres(39), "Ascension");
+  mettre(apres(49), "Pentecôte");
+  mettre(apres(50), "Lundi de Pentecôte");
+  mettre(dimanche(2, 1), "Fête des grands-mères");
+  var meres = new Date(a, 4, 31 - new Date(a, 4, 31).getDay());
+  mettre(iso(meres) === iso(apres(49)) ? dimanche(5, 1) : meres, "Fête des mères");
+  mettre(dimanche(5, 3), "Fête des pères");
+  return f;
+}
+function evenements(cle) {
+  return data.agenda.filter(function (e) { return e.d <= cle && (e.f || e.d) >= cle; });
+}
 
+function calendrier() {
+  var n = new Date(), a = n.getFullYear(), m = n.getMonth(), f = fetes(a), z = $("mois");
+  $("titre").textContent = MOIS[m] + " " + a;
+  while (z.children.length > 1) z.removeChild(z.lastChild);
+  var tete = el("div", "", z); tete.className = "sem noms";
+  ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"].forEach(function (j) { el("div", j, tete); });
+  var debut = 1 - (new Date(a, m, 1).getDay() + 6) % 7, fin = new Date(a, m + 1, 0).getDate(), ligne;
+  for (var i = 0; debut + i <= fin || i % 7; i++) {
+    if (i % 7 === 0) { ligne = el("div", "", z); ligne.className = "sem"; }
+    remplir(el("div", "", ligne), new Date(a, m, debut + i), m, f, i % 7 > 4);
+  }
+  var v = $("avis"), premier = new Date(a, m + 1, 1), dernier = iso(new Date(a, m + 2, 0));
+  v.innerHTML = "";
+  el("h3", "⚠️ En " + MOIS[premier.getMonth()], v);
+  var suite = data.agenda.filter(function (e) { return e.d <= dernier && (e.f || e.d) >= iso(premier); });
+  suite.forEach(function (e) {
+    var li = el("li", e.t, v);
+    el("small", longue(enDate(e.d)) + " " + e.h, li);
+  });
+  if (!suite.length) el("li", "Aucun événement prévu.", v);
+}
+function remplir(c, d, m, f, weekend) {
+  c.className = "case" + (weekend ? " we" : "");
+  if (d.getMonth() !== m) return;
+  var cle = iso(d), ev = evenements(cle);
+  if (cle === iso(new Date())) c.className += " auj";
+  el("div", String(d.getDate()), c).className = "num";
+  if (f[cle]) el("div", f[cle], c).className = "fete";
+  ev.slice(0, 2).forEach(function (e) { el("div", (e.h ? e.h + " " : "") + e.t, c).className = "ev"; });
+  if (ev.length > 2) el("div", "+ " + (ev.length - 2), c);
+  c.onclick = function () {
+    var b = $("boite"); b.innerHTML = "";
+    el("h2", longue(d), b);
+    if (f[cle]) el("li", f[cle], b).className = "fete";
+    ev.forEach(function (e) { el("li", e.h + " " + e.t, b); });
+    if (!ev.length) el("li", "Aucun événement.", b);
+    el("button", "Fermer", b).onclick = function () { $("fond").style.display = "none"; };
+    $("fond").style.display = "block";
+  };
+}
+
+function render() {
+  calendrier();
   var c = $("courses"); c.innerHTML = "";
   data.courses.forEach(function (x) {
     var li = el("li", "", c); el("span", x.t, li);
@@ -124,10 +216,14 @@ function render() {
     li.onclick = function () { x.ok = !x.ok; save(); google({action: "cocher", id: x.id}); };
   });
   if (!c.firstChild) el("li", "Liste vide.", c);
-
-  var r = data.recettes[data.r % (data.recettes.length || 1)], z = $("recette"); z.innerHTML = "";
-  if (r) { el("strong", r.t + "\n", z); el("span", r.x, z); }
-  else el("span", "Ajoutez un Google Doc dans le dossier Recettes du Drive.", z);
+  var liste = $("noms"), z = $("recette"), i = data.r < data.recettes.length ? data.r : 0;
+  liste.innerHTML = ""; z.textContent = "";
+  data.recettes.forEach(function (r, k) {
+    var li = el("li", r.t, liste);
+    if (k === i) li.className = "choisi";
+    li.onclick = function () { data.r = k; save(); };
+  });
+  z.textContent = data.recettes[i] ? data.recettes[i].x : "Ajoutez un Google Doc dans le dossier Recettes du Drive.";
 }
 
 function formulaire(champs, valider) {
@@ -156,7 +252,6 @@ $("addC").onclick = function () {
   formulaire([["Articles, séparés par des virgules", "text"]], function (v) { google({action: "addC", t: v[0]}); });
 };
 $("vider").onclick = function () { google({action: "vider"}); };
-$("suiv").onclick = function () { data.r = (data.r + 1) % (data.recettes.length || 1); save(); };
 $("lien").onclick = function () {
   formulaire([["Adresse du script (finit par /exec)", "url"], ["Clé secrète", "password"]], function (v) {
     data.url = v[0].split("?")[0]; data.cle = v[1]; save(); google(); meteo();
@@ -205,6 +300,23 @@ function horloge() {
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
+var courante = 1, x0 = 0, y0 = 0, retour;
+function page(n) {
+  courante = Math.max(0, Math.min(2, n));
+  [].forEach.call(document.querySelectorAll(".page"), function (p, i) { p.className = "page" + (i === courante ? " active" : ""); });
+  [].forEach.call(document.querySelectorAll("nav button"), function (b, i) { b.className = i === courante ? "on" : ""; });
+}
+[].forEach.call(document.querySelectorAll("nav button"), function (b, i) { b.onclick = function () { page(i); }; });
+document.addEventListener("touchstart", function (e) {
+  x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  clearTimeout(retour);
+  retour = setTimeout(function () { if (courante === 0) page(1); }, 5 * 60 * 1000);
+});
+document.addEventListener("touchend", function (e) {
+  var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+  if ($("fond").style.display !== "block" && Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) page(courante + (dx < 0 ? 1 : -1));
+});
+page(1);
 horloge(); meteo(); google();
 setInterval(google, 2 * 60 * 1000);
 setInterval(horloge, 5000);
