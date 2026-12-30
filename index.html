@@ -73,7 +73,7 @@ aside{width:auto;margin:10px 0 0;height:24%}
   </header>
   <div id="corps">
     <div id="mois">
-      <h2><span id="titre"></span><span><button id="lien">Connexion Google</button> <button id="addA">+ Événement</button></span></h2>
+      <h2><span><button id="avant">‹</button> <span id="titre"></span> <button id="apres">›</button></span><span><button id="lien">Connexion Google</button> <button id="addA">+ Événement</button></span></h2>
     </div>
     <aside id="avis"></aside>
   </div>
@@ -111,9 +111,15 @@ function appel(params, ok, ko) {
   balise.src = data.url + "?cle=" + encodeURIComponent(data.cle) + q + "&rappel=" + nom;
   document.body.appendChild(balise);
 }
+var decal = 0, charge = 0;
+function changer(n) { decal = n; render(); google(); }
+$("avant").onclick = function () { changer(decal - 1); };
+$("apres").onclick = function () { changer(decal + 1); };
 function google(params) {
-  appel(params || {}, function (g) {
-    data.agenda = g.agenda; data.courses = g.courses; data.recettes = g.recettes;
+  var envoi = params || {}, demande = decal;
+  envoi.decal = demande;
+  appel(envoi, function (g) {
+    if (demande === decal) { data.agenda = g.agenda; charge = demande; } data.courses = g.courses; data.recettes = g.recettes;
     $("lien").textContent = "Connexion Google";
     save();
   }, function (cause) { $("lien").textContent = "Erreur : " + cause; });
@@ -167,7 +173,7 @@ function evenements(cle) {
 }
 
 function calendrier() {
-  var n = new Date(), a = n.getFullYear(), m = n.getMonth(), f = fetes(a), z = $("mois");
+  var n = new Date(), vu = new Date(n.getFullYear(), n.getMonth() + decal, 1), a = vu.getFullYear(), m = vu.getMonth(), f = fetes(a), z = $("mois");
   $("titre").textContent = MOIS[m] + " " + a;
   while (z.children.length > 1) z.removeChild(z.lastChild);
   var tete = el("div", "", z); tete.className = "sem noms";
@@ -185,7 +191,7 @@ function calendrier() {
     var li = el("li", e.t, v);
     el("small", (e.f && e.f > e.d ? "du " + longue(enDate(e.d)) + " au " + longue(enDate(e.f)) : longue(enDate(e.d))) + " " + e.h, li);
   });
-  if (!suite.length) el("li", "Aucun événement prévu.", v);
+  if (!suite.length) el("li", charge === decal ? "Aucun événement prévu." : "Chargement…", v);
 }
 function remplir(c, d, m, f, weekend) {
   c.className = "case" + (weekend ? " we" : "");
@@ -311,7 +317,10 @@ function page(n) {
 document.addEventListener("touchstart", function (e) {
   x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
   clearTimeout(retour);
-  retour = setTimeout(function () { if (courante === 0) page(1); }, 5 * 60 * 1000);
+  retour = setTimeout(function () {
+    if (courante === 0) page(1);
+    if (decal) changer(0);
+  }, 5 * 60 * 1000);
 });
 document.addEventListener("touchend", function (e) {
   var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
