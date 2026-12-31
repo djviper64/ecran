@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Écran mural</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Écran mural">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -94,7 +96,7 @@ aside{width:auto;margin:10px 0 0;height:24%}
   </div>
 </div>
 <div class="page">
-  <h2>Menu <span><button id="sugg">Suggérer</button> <button id="hist">Viandes</button> <button id="addP">+ Plat</button></span></h2>
+  <h2>Menu <span><button id="sugg">Suggérer</button> <button id="hist">Historique</button> <button id="addP">+ Plat</button></span></h2>
   <div id="semaines"></div>
 </div>
 <div class="page">
@@ -317,7 +319,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v12";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v14";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
@@ -409,7 +411,7 @@ function fenetre(titre) {
 }
 function fermerFenetre() { $("fond").style.display = "none"; }
 $("hist").onclick = function () {
-  var b = fenetre("Viandes déjà servies"), derniers = {}, auj = iso(new Date());
+  var b = fenetre("Historique"), derniers = {}, auj = iso(new Date());
   menus.forEach(function (x) {
     var k = norme(x.v);
     if (k && x.d <= auj && (!derniers[k] || derniers[k].d < x.d)) derniers[k] = x;
