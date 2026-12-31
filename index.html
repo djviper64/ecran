@@ -317,7 +317,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v11";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v12";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
@@ -340,13 +340,13 @@ document.addEventListener("touchend", function (e) {
   var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
   if ($("fond").style.display !== "block" && Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) page(courante + (dx < 0 ? 1 : -1));
 });
-var menus = [], plats = [];
-try { var m0 = JSON.parse(localStorage.getItem("menus")); menus = m0.menus; plats = m0.plats; } catch (e) {}
+var menus = [], plats = [], res = null;
+try { var m0 = JSON.parse(localStorage.getItem("menus")); menus = m0.menus; plats = m0.plats; res = m0.ressources; } catch (e) {}
 function chargerMenu(params) {
   var q = params || {action: "menu"};
   appel(q, function (g) {
     if (!g.menus) { $("erreur").textContent = "Menu : script Google à mettre à jour"; return; }
-    menus = g.menus; plats = g.plats;
+    menus = g.menus; plats = g.plats; res = g.ressources;
     try { localStorage.setItem("menus", JSON.stringify(g)); } catch (e) {}
     dessinerMenu();
   }, function (cause) { $("erreur").textContent = "Menu : " + cause; });
@@ -421,6 +421,16 @@ $("hist").onclick = function () {
   if (!Object.keys(derniers).length) el("li", "Aucun historique pour le moment.", b);
   el("button", "Fermer", b).onclick = fermerFenetre;
 };
+function candidats() {
+  if (!res || !res.viandes.length || !res.accompagnements.length) return plats;
+  var liste = plats.filter(function (p) { return !norme(p.v); });
+  res.viandes.forEach(function (v) {
+    res.accompagnements.forEach(function (a) {
+      liste.push({p: v.charAt(0).toUpperCase() + v.slice(1) + ", " + a, v: v, a: a});
+    });
+  });
+  return liste;
+}
 function suggerer() {
   var debut = lundi(new Date()), auj = iso(new Date()), choix = [], prevus = menus.slice(), vides = 0;
   for (var s = 0; s < 2; s++) {
@@ -429,15 +439,16 @@ function suggerer() {
       ["midi", "soir"].forEach(function (m) {
         if (d < auj || trouver(d, m)) return;
         var deja = periode(prevus);
-        var libres = plats.filter(function (p) {
+        var libres = candidats().filter(function (p) {
           return !deja.some(function (x) { return doublon(p, x); });
         }).map(function (p) {
           var dernier = "";
           prevus.forEach(function (x) {
             if ((norme(p.v) ? norme(x.v) === norme(p.v) : x.p === p.p) && x.d > dernier) dernier = x.d;
           });
-          return {p: p, rang: dernier, hasard: Math.random()};
-        }).sort(function (a, c) { return a.rang.localeCompare(c.rang) || a.hasard - c.hasard; });
+          var accomp = periode(prevus).filter(function (x) { return simple(x.a) === simple(p.a); }).length;
+          return {p: p, rang: dernier, accomp: accomp, hasard: Math.random()};
+        }).sort(function (a, c) { return a.rang.localeCompare(c.rang) || a.accomp - c.accomp || a.hasard - c.hasard; });
         if (!libres.length) { vides++; return; }
         var p = libres[0].p, x = {d: d, m: m, p: p.p, v: p.v, a: p.a};
         choix.push(x); prevus.push(x);
