@@ -59,6 +59,11 @@ nav .on{background:#f2c14e;color:#14303a}
 header,#corps{flex-direction:column}
 aside{width:auto;margin:10px 0 0;height:24%}
 }
+#semaines{flex:1;display:flex;flex-direction:column;min-height:0}
+.jourm{flex:1;flex-basis:0;min-width:0;display:flex;flex-direction:column;border:1px solid #2d535d;margin:1px;font-size:14px}
+.jourm b{text-align:center;color:#f2c14e}
+.repas{flex:1;flex-basis:0;overflow:hidden;border-top:1px solid #2d535d;padding:3px}
+.repas small{display:block;color:#9fb8b4}
 </style>
 </head>
 <body>
@@ -81,10 +86,14 @@ aside{width:auto;margin:10px 0 0;height:24%}
   </div>
 </div>
 <div class="page">
+  <h2>Menu <span><button id="sugg">Suggérer</button> <button id="hist">Viandes</button> <button id="addP">+ Plat</button></span></h2>
+  <div id="semaines"></div>
+</div>
+<div class="page">
   <h2>Recettes</h2>
   <div id="livre"><ul class="liste" id="noms"></ul><div class="liste" id="recette"></div></div>
 </div>
-<nav><button>Courses</button><button>Calendrier</button><button>Recettes</button></nav>
+<nav><button>Courses</button><button>Calendrier</button><button>Menu</button><button>Recettes</button></nav>
 </div>
 <div id="fond"><div id="boite"></div></div>
 <div id="voile"></div>
@@ -299,13 +308,13 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v7";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v8";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
 var courante = 1, x0 = 0, y0 = 0, retour;
 function page(n) {
-  courante = Math.max(0, Math.min(2, n));
+  courante = Math.max(0, Math.min(3, n));
   [].forEach.call(document.querySelectorAll(".page"), function (p, i) { p.className = "page" + (i === courante ? " active" : ""); });
   [].forEach.call(document.querySelectorAll("nav button"), function (b, i) { b.className = i === courante ? "on" : ""; });
 }
@@ -322,6 +331,120 @@ document.addEventListener("touchend", function (e) {
   var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
   if ($("fond").style.display !== "block" && Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) page(courante + (dx < 0 ? 1 : -1));
 });
+var menus = [], plats = [];
+try { var m0 = JSON.parse(localStorage.getItem("menus")); menus = m0.menus; plats = m0.plats; } catch (e) {}
+function chargerMenu(params) {
+  var q = params || {action: "menu"};
+  appel(q, function (g) {
+    if (!g.menus) { $("erreur").textContent = "Menu : script Google à mettre à jour"; return; }
+    menus = g.menus; plats = g.plats;
+    try { localStorage.setItem("menus", JSON.stringify(g)); } catch (e) {}
+    dessinerMenu();
+  }, function (cause) { $("erreur").textContent = "Menu : " + cause; });
+}
+function lundi(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); }
+function plus(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function trouver(d, m) { return menus.filter(function (x) { return x.d === d && x.m === m; })[0]; }
+function norme(v) {
+  var t = String(v || "").toLowerCase().trim().replace("œ", "oe").replace(/s$/, "");
+  return t === "aucune" || t === "san" ? "" : t;
+}
+function dessinerMenu() {
+  var z = $("semaines"), debut = lundi(new Date()), ligne;
+  z.innerHTML = "";
+  for (var i = 0; i < 14; i++) {
+    if (i % 7 === 0) { ligne = el("div", "", z); ligne.className = "sem"; }
+    var d = plus(debut, i), c = el("div", "", ligne);
+    c.className = "jourm" + (iso(d) === iso(new Date()) ? " auj" : "");
+    el("b", JOURS[d.getDay()].slice(0, 3) + " " + d.getDate(), c);
+    repas(c, iso(d), "midi"); repas(c, iso(d), "soir");
+  }
+}
+function repas(c, d, m) {
+  var x = trouver(d, m), z = el("div", "", c);
+  z.className = "repas";
+  el("small", m === "midi" ? "Midi" : "Soir", z);
+  if (x) { el("div", x.p, z); el("small", x.a, z); }
+  z.onclick = function () {
+    saisir(x, function (v) { chargerMenu({action: "menuSet", d: d, m: m, p: v[0], v: v[1], a: v[2]}); });
+    if (!x) return;
+    el("button", "Vider ce repas", $("boite")).onclick = function () {
+      $("fond").style.display = "none";
+      chargerMenu({action: "menuSet", d: d, m: m, p: ""});
+    };
+  };
+}
+function saisir(x, valider) {
+  formulaire([["Plat", "text"], ["Viande (vide si aucune)", "text"], ["Accompagnement", "text"]], valider);
+  if (!x) return;
+  var champs = $("boite").querySelectorAll("input");
+  champs[0].value = x.p; champs[1].value = x.v; champs[2].value = x.a;
+}
+$("addP").onclick = function () {
+  saisir(null, function (v) { chargerMenu({action: "menuPlat", p: v[0], v: v[1], a: v[2]}); });
+};
+function fenetre(titre) {
+  var b = $("boite"); b.innerHTML = "";
+  el("h2", titre, b);
+  $("fond").style.display = "block";
+  return b;
+}
+function fermerFenetre() { $("fond").style.display = "none"; }
+$("hist").onclick = function () {
+  var b = fenetre("Viandes déjà servies"), derniers = {}, auj = iso(new Date());
+  menus.forEach(function (x) {
+    var k = norme(x.v);
+    if (k && x.d <= auj && (!derniers[k] || derniers[k].d < x.d)) derniers[k] = x;
+  });
+  Object.keys(derniers).sort(function (a, c) { return derniers[c].d.localeCompare(derniers[a].d); }).forEach(function (k) {
+    var x = derniers[k], li = el("li", x.v + " : " + longue(enDate(x.d)), b);
+    el("small", "avec " + (x.a || "rien de noté") + " (" + x.p + ")", li);
+  });
+  if (!Object.keys(derniers).length) el("li", "Aucun historique pour le moment.", b);
+  el("button", "Fermer", b).onclick = fermerFenetre;
+};
+function suggerer() {
+  var debut = lundi(new Date()), auj = iso(new Date()), choix = [], prevus = menus.slice(), vides = 0;
+  for (var s = 0; s < 2; s++) {
+    var jours = [0, 1, 2, 3, 4, 5, 6].map(function (j) { return iso(plus(debut, 7 * s + j)); });
+    jours.forEach(function (d) {
+      ["midi", "soir"].forEach(function (m) {
+        if (d < auj || trouver(d, m)) return;
+        var semaine = prevus.filter(function (x) { return jours.indexOf(x.d) >= 0; });
+        var libres = plats.filter(function (p) {
+          return !semaine.some(function (x) {
+            return x.p.toLowerCase() === p.p.toLowerCase() || (norme(p.v) && norme(x.v) === norme(p.v));
+          });
+        }).map(function (p) {
+          var dernier = "";
+          prevus.forEach(function (x) {
+            if ((norme(p.v) ? norme(x.v) === norme(p.v) : x.p === p.p) && x.d > dernier) dernier = x.d;
+          });
+          return {p: p, rang: dernier, hasard: Math.random()};
+        }).sort(function (a, c) { return a.rang.localeCompare(c.rang) || a.hasard - c.hasard; });
+        if (!libres.length) { vides++; return; }
+        var p = libres[0].p, x = {d: d, m: m, p: p.p, v: p.v, a: p.a};
+        choix.push(x); prevus.push(x);
+      });
+    });
+  }
+  var b = fenetre("Suggestion");
+  choix.forEach(function (x) {
+    el("li", longue(enDate(x.d)) + ", " + x.m + " : " + x.p + (x.a ? " (" + x.a + ")" : ""), b);
+  });
+  if (vides) el("li", vides + " repas restent vides : ajoutez des plats avec « + Plat ».", b);
+  if (choix.length) {
+    el("button", "Accepter", b).onclick = function () {
+      fermerFenetre(); chargerMenu({action: "menuLot", liste: JSON.stringify(choix)});
+    };
+    el("button", "Autre proposition", b).onclick = suggerer;
+  }
+  el("button", "Fermer", b).onclick = fermerFenetre;
+}
+$("sugg").onclick = suggerer;
+dessinerMenu(); chargerMenu();
+setInterval(function () { chargerMenu(); }, 10 * 60 * 1000);
+
 page(1);
 horloge(); meteo(); google();
 setInterval(google, 2 * 60 * 1000);
