@@ -18,6 +18,8 @@ button,input,textarea{font:inherit;color:inherit;background:#22454f;border:0;bor
 header{display:flex;justify-content:space-between;align-items:center}
 #date{font-size:30px;color:#f2c14e;text-transform:capitalize}
 #fete{font-size:20px}
+#erreur{font-size:15px;color:#ef8354}
+#lien{margin-left:14px;font-size:28px}
 #meteo,#jours{display:flex;align-items:center;text-align:center}
 #temp{font-size:32px;margin:0 8px}
 #jours div{margin-left:8px;font-size:14px}
@@ -68,12 +70,12 @@ aside{width:auto;margin:10px 0 0;height:24%}
 </div>
 <div class="page">
   <header>
-    <div><div id="date"></div><div id="fete"></div></div>
-    <div id="meteo"><button id="ville"></button><div id="temp">…</div><div id="jours"></div></div>
+    <div><div id="date"></div><div id="fete"></div><div id="erreur"></div></div>
+    <div id="meteo"><button id="ville"></button><div id="temp">…</div><button id="lien">⚙️</button></div>
   </header>
   <div id="corps">
     <div id="mois">
-      <h2><span><button id="avant">‹</button> <span id="titre"></span> <button id="apres">›</button></span><span><button id="lien">Connexion Google</button> <button id="addA">+ Événement</button></span></h2>
+      <h2><span><button id="avant">‹</button> <span id="titre"></span> <button id="apres">›</button></span><span><button id="addA">+ Événement</button></span></h2>
     </div>
     <aside id="avis"></aside>
   </div>
@@ -120,9 +122,9 @@ function google(params) {
   envoi.decal = demande;
   appel(envoi, function (g) {
     if (demande === decal) { data.agenda = g.agenda; charge = demande; } data.courses = g.courses; data.recettes = g.recettes;
-    $("lien").textContent = "Connexion Google";
+    $("erreur").textContent = g.anniversaires || "";
     save();
-  }, function (cause) { $("lien").textContent = "Erreur : " + cause; });
+  }, function (cause) { $("erreur").textContent = "Erreur : " + cause; });
 }
 
 function el(tag, text, parent) {
@@ -205,6 +207,7 @@ function remplir(c, d, m, f, weekend) {
   c.onclick = function () {
     var b = $("boite"); b.innerHTML = "";
     el("h2", longue(d), b);
+    el("li", "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1], b);
     if (f[cle]) el("li", f[cle], b).className = "fete";
     ev.forEach(function (e) { el("li", e.h + " " + e.t, b); });
     if (!ev.length) el("li", "Aucun événement.", b);
@@ -278,14 +281,7 @@ function meteo() {
   if (!data.url) { $("temp").textContent = "Connectez Google"; return; }
   appel({action: "meteo", lat: data.ville.lat, lon: data.ville.lon}, function (m) {
     $("temp").textContent = ciel(m.current_weather.weathercode) + " " + Math.round(m.current_weather.temperature) + "°";
-    var j = $("jours"); j.innerHTML = "";
-    m.daily.time.forEach(function (d, i) {
-      var box = el("div", "", j);
-      el("div", i ? JOURS[enDate(d).getDay()].slice(0, 3) : "auj.", box);
-      el("div", ciel(m.daily.weathercode[i]), box);
-      el("div", Math.round(m.daily.temperature_2m_min[i]) + "° / " + Math.round(m.daily.temperature_2m_max[i]) + "°", box);
-    });
-  }, function () { $("temp").textContent = "Météo indisponible"; $("jours").innerHTML = ""; });
+  }, function () { $("temp").textContent = "Météo indisponible"; });
 }
 $("ville").onclick = function () {
   formulaire([["Nouvelle ville", "text"]], function (v) {
@@ -303,7 +299,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v6";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v7";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
