@@ -6,8 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Écran mural</title>
-<link rel="apple-touch-icon" sizes="76x76" href="icone-mural-76.png">
-<link rel="apple-touch-icon" sizes="180x180" href="icone-mural.png">
+<link rel="apple-touch-icon-precomposed" href="icone-mural.png">
 <meta name="apple-mobile-web-app-title" content="Écran mural">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -320,7 +319,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v15";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v17";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
