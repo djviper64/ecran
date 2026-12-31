@@ -317,7 +317,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v10";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v11";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
@@ -357,6 +357,15 @@ function trouver(d, m) { return menus.filter(function (x) { return x.d === d && 
 function norme(v) {
   var t = String(v || "").toLowerCase().trim().replace("œ", "oe").replace(/s$/, "");
   return t === "aucune" || t === "san" ? "" : t;
+}
+function simple(t) { return String(t || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+function doublon(x, y) {
+  return simple(x.p) === simple(y.p) ||
+    !!norme(x.v) && norme(x.v) === norme(y.v) && simple(x.a) === simple(y.a);
+}
+function periode(liste) {
+  var de = iso(lundi(new Date())), a = iso(plus(lundi(new Date()), 13));
+  return liste.filter(function (x) { return x.d >= de && x.d <= a; });
 }
 function dessinerMenu() {
   var z = $("semaines"), debut = lundi(new Date()), ligne;
@@ -419,11 +428,9 @@ function suggerer() {
     jours.forEach(function (d) {
       ["midi", "soir"].forEach(function (m) {
         if (d < auj || trouver(d, m)) return;
-        var semaine = prevus.filter(function (x) { return jours.indexOf(x.d) >= 0; });
+        var deja = periode(prevus);
         var libres = plats.filter(function (p) {
-          return !semaine.some(function (x) {
-            return x.p.toLowerCase() === p.p.toLowerCase() || (norme(p.v) && norme(x.v) === norme(p.v));
-          });
+          return !deja.some(function (x) { return doublon(p, x); });
         }).map(function (p) {
           var dernier = "";
           prevus.forEach(function (x) {
@@ -480,13 +487,10 @@ function suggerer() {
         p: champs ? champs[0].value.trim() || l.x.p : l.x.p,
         v: champs ? champs[1].value.trim() : l.x.v,
         a: champs ? champs[2].value.trim() : l.x.a};
-      var semaine = iso(lundi(enDate(x.d)));
-      var repetee = norme(x.v) && menus.concat(choisis(l)).some(function (y) {
-        return norme(y.v) === norme(x.v) && iso(lundi(enDate(y.d))) === semaine;
-      });
-      if (repetee && alerte !== x.d + x.m + x.v) {
-        alerte = x.d + x.m + x.v;
-        message.textContent = x.v + " est déjà prévu cette semaine. Touchez encore « Valider » pour confirmer.";
+      var repetee = periode(menus).concat(choisis(l)).some(function (y) { return doublon(x, y); });
+      if (repetee && alerte !== x.d + x.m + x.p + x.v + x.a) {
+        alerte = x.d + x.m + x.p + x.v + x.a;
+        message.textContent = "Ce plat, ou cette viande avec cet accompagnement, est déjà prévu. Touchez encore « Valider » pour confirmer.";
         return;
       }
       l.x = x; l.coche.checked = true; decrire(l); fermer();
