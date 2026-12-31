@@ -64,6 +64,8 @@ aside{width:auto;margin:10px 0 0;height:24%}
 .jourm b{text-align:center;color:#f2c14e}
 .repas{flex:1;flex-basis:0;overflow:hidden;border-top:1px solid #2d535d;padding:3px}
 .repas small{display:block;color:#9fb8b4}
+#boite .coche{display:inline-block;width:24px;height:24px;margin:0 10px 0 0;vertical-align:middle}
+#boite select{display:block;width:100%;margin-top:6px;font:inherit;color:#000;height:40px}
 </style>
 </head>
 <body>
@@ -308,7 +310,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v8";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v9";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
@@ -428,16 +430,54 @@ function suggerer() {
       });
     });
   }
-  var b = fenetre("Suggestion");
+  var b = fenetre("Cochez les plats à garder"), libres = [], lignes = [], alerte = "";
+  for (var k = 0; k < 14; k++) {
+    var jour = iso(plus(debut, k));
+    ["midi", "soir"].forEach(function (m) { if (jour >= auj && !trouver(jour, m)) libres.push({d: jour, m: m}); });
+  }
   choix.forEach(function (x) {
-    el("li", longue(enDate(x.d)) + ", " + x.m + " : " + x.p + (x.a ? " (" + x.a + ")" : ""), b);
+    var li = el("li", "", b), etiquette = el("label", "", li), coche = el("input", "", etiquette);
+    coche.type = "checkbox"; coche.className = "coche";
+    el("span", x.p + (x.a ? " (" + x.a + ")" : ""), etiquette);
+    var liste = el("select", "", li);
+    libres.forEach(function (c, n) {
+      var o = el("option", longue(enDate(c.d)) + ", " + c.m, liste);
+      o.value = n;
+      if (c.d === x.d && c.m === x.m) o.selected = true;
+    });
+    liste.onchange = function () { coche.checked = true; };
+    lignes.push({x: x, coche: coche, liste: liste});
   });
-  if (vides) el("li", vides + " repas restent vides : ajoutez des plats avec « + Plat ».", b);
+  if (vides) el("li", "Pas assez de plats différents : ajoutez-en avec « + Plat ».", b);
+  var message = el("li", "", b);
+  message.className = "fete";
   if (choix.length) {
-    el("button", "Accepter", b).onclick = function () {
-      fermerFenetre(); chargerMenu({action: "menuLot", liste: JSON.stringify(choix)});
+    el("button", "Enregistrer la sélection", b).onclick = function () {
+      var gardes = lignes.filter(function (l) { return l.coche.checked; }).map(function (l) {
+        var c = libres[l.liste.value];
+        return {d: c.d, m: c.m, p: l.x.p, v: l.x.v, a: l.x.a};
+      });
+      if (!gardes.length) { message.textContent = "Cochez au moins un plat."; return; }
+      var pris = {}, double = gardes.some(function (g) {
+        var cle = g.d + g.m, deja = pris[cle];
+        pris[cle] = true;
+        return deja;
+      });
+      if (double) { message.textContent = "Deux plats sont placés sur le même repas."; return; }
+      var tout = menus.concat(gardes), repetee = gardes.filter(function (g) {
+        var sem = iso(lundi(enDate(g.d)));
+        return norme(g.v) && tout.filter(function (x) {
+          return norme(x.v) === norme(g.v) && iso(lundi(enDate(x.d))) === sem;
+        }).length > 1;
+      })[0];
+      if (repetee && alerte !== JSON.stringify(gardes)) {
+        alerte = JSON.stringify(gardes);
+        message.textContent = "Attention : " + repetee.v + " deux fois la même semaine. Touchez encore pour confirmer.";
+        return;
+      }
+      fermerFenetre(); chargerMenu({action: "menuLot", liste: JSON.stringify(gardes)});
     };
-    el("button", "Autre proposition", b).onclick = suggerer;
+    el("button", "Autres idées", b).onclick = suggerer;
   }
   el("button", "Fermer", b).onclick = fermerFenetre;
 }
