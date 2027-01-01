@@ -75,15 +75,17 @@ aside{width:auto;margin:10px 0 0;height:24%}
 #boite2 select{color:#000}
 #boite2 input{background:#14303a}
 #boite2 button{background:#14303a;margin:10px 8px 0 0}
-#cherche{width:100%;font-size:22px;margin-bottom:6px;-webkit-appearance:none}
+#barre{display:flex}
+#efface{margin:0 0 6px 8px;font-size:22px}
+#cherche{flex:1;min-width:0;font-size:22px;margin-bottom:6px;-webkit-appearance:none}
 li small.manque{color:#ef8354}
 </style>
 </head>
 <body>
 <div id="app">
 <div class="page">
-  <h2>Courses <button id="addC">Ajouter</button></h2>
-  <input type="search" id="cherche" placeholder="Rechercher un article" autocorrect="off">
+  <h2>Courses <span><button id="actu">Actualiser</button> <button id="addC">Ajouter</button></span></h2>
+  <div id="barre"><input type="search" id="cherche" placeholder="Rechercher un article" autocorrect="off"><button id="efface">✕</button></div>
   <ul class="liste" id="courses"></ul>
   <div class="bas"><button id="vider">Tout reçu</button><button id="valider">Valider les indisponibles</button></div>
 </div>
@@ -142,13 +144,19 @@ function changer(n) { decal = n; render(); google(); }
 $("avant").onclick = function () { changer(decal - 1); };
 $("apres").onclick = function () { changer(decal + 1); };
 function google(params) {
-  var envoi = params || {}, demande = decal;
+  var envoi = params || {}, demande = decal, depart = Date.now();
   envoi.decal = demande;
   appel(envoi, function (g) {
-    if (demande === decal) { data.agenda = g.agenda; charge = demande; } data.courses = g.courses; data.recettes = g.recettes;
+    if (demande === decal) { data.agenda = g.agenda; charge = demande; } 
+    // Une réponse partie avant la validation ne doit pas recocher l'article
+    g.courses.forEach(function (c) {
+      if (valides[c.id] > depart) { c.ok = false; c.att = false; c.ind = false; }
+    });
+    $("actu").textContent = "Actualiser";
+    data.courses = g.courses; data.recettes = g.recettes;
     $("erreur").textContent = g.anniversaires || "";
     save();
-  }, function (cause) { $("erreur").textContent = "Erreur : " + cause; });
+  }, function (cause) { $("actu").textContent = "Actualiser"; $("erreur").textContent = "Erreur : " + cause; });
 }
 
 function el(tag, text, parent) {
@@ -245,6 +253,11 @@ function sansAccent(t) {
     .replace(/[ôö]/g, "o").replace(/[ùûü]/g, "u").replace(/ç/g, "c").replace(/œ/g, "oe").trim();
 }
 $("cherche").oninput = function () { render(); };
+$("efface").onclick = function () { $("cherche").value = ""; $("cherche").blur(); render(); };
+$("actu").onclick = function () {
+  if (!data.url) return;
+  this.textContent = "Actualisation…"; google();
+};
 function render() {
   calendrier();
   var c = $("courses"); c.innerHTML = "";
@@ -258,7 +271,7 @@ function render() {
     if (x.ind) el("small", "Indisponible à la dernière commande", li).className = "manque";
     if (x.ok) li.className = "choix";
     li.onclick = function () { if (x.att) { recevoir([x]); return; }
-      x.ok = !x.ok; x.att = false; x.ind = false; save(); google({action: "cocher", id: x.id}); };
+      delete valides[x.id]; x.ok = !x.ok; x.att = false; x.ind = false; save(); google({action: "cocher", id: x.id}); };
   });
   if (!c.firstChild) el("li", mot ? "Aucun article trouvé. Touchez Ajouter." : "Rien à commander. Cherchez un article pour le cocher.", c);
   var liste = $("noms"), z = $("recette"), i = data.r < data.recettes.length ? data.r : 0;
@@ -296,11 +309,13 @@ $("addA").onclick = function () {
 $("addC").onclick = function () {
   formulaire([["Articles, séparés par des virgules", "text"]], function (v) { google({action: "addC", t: v[0]}); });
 };
+var valides = {};
 function recevoir(liste) {
   if (!liste.length) return;
-  liste.forEach(function (x) { x.ok = false; x.att = false; x.ind = false; });
+  liste.forEach(function (x) { x.ok = false; x.att = false; x.ind = false; valides[x.id] = Infinity; });
   save();
   appel({action: "panier", recu: liste.map(function (x) { return x.id; }).join(",")}, function (g) {
+    liste.forEach(function (x) { valides[x.id] = g.recu === undefined ? 0 : Date.now(); });
     if (g.recu === undefined) { $("erreur").textContent = "Courses : script Google à mettre à jour"; return; }
     google();
   }, function (cause) { $("erreur").textContent = "Erreur : " + cause; });
@@ -345,7 +360,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v23";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v24";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
