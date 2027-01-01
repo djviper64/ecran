@@ -84,7 +84,7 @@ aside{width:auto;margin:10px 0 0;height:24%}
   <h2>Courses <button id="addC">Ajouter</button></h2>
   <input type="search" id="cherche" placeholder="Rechercher un article" autocorrect="off">
   <ul class="liste" id="courses"></ul>
-  <button id="vider">Tout décocher</button>
+  <button id="vider">Tout reçu</button>
 </div>
 <div class="page">
   <header>
@@ -248,14 +248,15 @@ function render() {
   calendrier();
   var c = $("courses"); c.innerHTML = "";
   var mot = sansAccent($("cherche").value);
-  data.courses.filter(function (x) { return sansAccent(x.t).indexOf(mot) >= 0; }).forEach(function (x) {
+  data.courses.filter(function (x) { return mot ? sansAccent(x.t).indexOf(mot) >= 0 : x.ok; }).forEach(function (x) {
     var li = el("li", "", c);
-    el("span", x.ok ? "✓" : "", li).className = "case-a";
+    el("span", x.att ? "…" : x.ok ? "✓" : "", li).className = "case-a";
     el("span", x.t, li);
+    if (x.att) el("small", "Commandé : touchez à la réception", li);
     if (x.ok) li.className = "choix";
-    li.onclick = function () { x.ok = !x.ok; save(); google({action: "cocher", id: x.id}); };
+    li.onclick = function () { x.ok = !x.ok; x.att = false; save(); google({action: "cocher", id: x.id}); };
   });
-  if (!c.firstChild) el("li", mot ? "Aucun article trouvé. Touchez Ajouter." : "Liste vide.", c);
+  if (!c.firstChild) el("li", mot ? "Aucun article trouvé. Touchez Ajouter." : "Rien à commander. Cherchez un article pour le cocher.", c);
   var liste = $("noms"), z = $("recette"), i = data.r < data.recettes.length ? data.r : 0;
   liste.innerHTML = ""; z.textContent = "";
   data.recettes.forEach(function (r, k) {
@@ -292,8 +293,8 @@ $("addC").onclick = function () {
   formulaire([["Articles, séparés par des virgules", "text"]], function (v) { google({action: "addC", t: v[0]}); });
 };
 $("vider").onclick = function () {
-  var reste = data.courses.filter(function (x) { return x.ok; });
-  reste.forEach(function (x) { x.ok = false; });
+  var reste = data.courses.filter(function (x) { return x.att; });
+  reste.forEach(function (x) { x.ok = false; x.att = false; });
   save();
   (function suivant() {
     var x = reste.shift();
@@ -339,7 +340,7 @@ var dernierJour = "";
 function horloge() {
   var d = new Date();
   $("date").textContent = longue(d);
-  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v19";
+  $("fete").textContent = "Fête du jour : " + SAINTS[d.getMonth()].split("|")[d.getDate() - 1] + " · v20";
   $("voile").style.display = (d.getHours() >= 22 || d.getHours() < 7) ? "block" : "none";
   if (iso(d) !== dernierJour) { dernierJour = iso(d); render(); }
 }
